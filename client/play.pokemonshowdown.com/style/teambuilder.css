@@ -1020,6 +1020,21 @@ you can't delete it by pressing Backspace */
 	min-height: 59px;
 }
 /* CobblemonShowdown : sur téléphone, les onglets des Pokémon se partagent toute la largeur */
+/* CobblemonShowdown : sur téléphone, quand une liste de choix est affichée (Pokémon, talent, objet,
+   capacité), la fiche du Pokémon garde au plus 55 % de la hauteur et défile toute seule : la liste
+   reste visible en dessous, même quand le clavier est ouvert et que l'écran devient très bas */
+@media (max-width: 634px) {
+	.team-focus-editor > div:first-child:has(+ .set-searchresults) {
+		flex: 0 1 auto;
+		max-height: 55%;
+		overflow-y: auto;
+		overflow-x: hidden;
+		-webkit-overflow-scrolling: touch;
+	}
+	.team-focus-editor > .set-searchresults {
+		min-height: 120px;
+	}
+}
 .tiny-layout .team-focus-editor .tabbar {
 	display: flex;
 }
