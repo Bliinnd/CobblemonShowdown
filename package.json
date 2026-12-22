@@ -11,6 +11,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "start": "node app.js",
-    "data": "node tools/cobblemon-data/extract.mjs && node tools/cobblemon-data/build-mod.mjs"
+    "data": "node tools/cobblemon-data/extract.mjs && node tools/cobblemon-data/build-mod.mjs",
+    "data:cobblemon-tools": "node tools/cobblemon-data/scrape-cobblemon-tools.mjs && node tools/cobblemon-data/build-mod.mjs"
   }
 }

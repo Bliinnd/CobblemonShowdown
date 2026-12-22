@@ -742,6 +742,10 @@ export class DexSpecies {
 		// Greninja-Ash
 		if (!this.getLearnsetData(species.id).learnset && species.forme) {
 			return this.get(species.changesFrom || species.baseSpecies);
+		} else if (this.dex.currentMod === 'cobblemon' && !species.isNonstandard) {
+			// CobblemonShowdown : chaque espèce et chaque forme de Cobblemon a sa liste complète (celle de
+			// cobblemon.tools), sans hériter de sa pré-évolution ni de sa forme de base.
+			return null;
 		} else if (species.prevo) {
 			// there used to be a check for Hidden Ability here, but apparently it's unnecessary
 			// Shed Skin Pupitar can definitely evolve into Unnerve Tyranitar
