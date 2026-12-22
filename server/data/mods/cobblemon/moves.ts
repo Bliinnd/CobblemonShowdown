@@ -50,6 +50,10 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		inherit: true,
 		isNonstandard: null,
 	},
+	burnup: {
+		inherit: true,
+		isNonstandard: null,
+	},
 	camouflage: {
 		inherit: true,
 		isNonstandard: null,
@@ -82,7 +86,15 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		inherit: true,
 		isNonstandard: null,
 	},
+	corrosivegas: {
+		inherit: true,
+		isNonstandard: null,
+	},
 	craftyshield: {
+		inherit: true,
+		isNonstandard: null,
+	},
+	cut: {
 		inherit: true,
 		isNonstandard: null,
 	},
@@ -527,6 +539,10 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		isNonstandard: null,
 	},
 	twineedle: {
+		inherit: true,
+		isNonstandard: null,
+	},
+	vcreate: {
 		inherit: true,
 		isNonstandard: null,
 	},

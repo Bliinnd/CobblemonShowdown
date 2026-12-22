@@ -3,8 +3,9 @@
  * Génère le mod Showdown `cobblemon` (server/data/mods/cobblemon/) à partir
  * des données extraites par extract.mjs.
  *
- * - learnsets.ts : les attaques que chaque Pokémon apprend dans Cobblemon (niveau, CT, tuteur, œuf),
- *   alignées sur https://cobblemon.tools/pokedex/ grâce à cobblemon-tools-diff.txt
+ * - learnsets.ts : les attaques que chaque Pokémon et chaque forme apprend (niveau, CT, tuteur, œuf),
+ *   reprises de https://cobblemon.tools/pokedex/ (cobblemon-tools-moves.json, relevé par
+ *   scrape-cobblemon-tools.mjs) ; les données du mod servent quand le site n'a pas la page
  * - formats-data.ts : disponibilité et tiers de chaque Pokémon
  * - moves.ts : réactive les anciennes attaques présentes dans Cobblemon
  * - cobblemon.json : liste des Pokémon disponibles, lue par les règles des formats
@@ -29,7 +30,7 @@ const cobblemon = JSON.parse(fs.readFileSync(path.join(HERE, `cobblemon-${TAG}.j
 
 /** Pokémon interdits en OU (et Monotype) en plus des légendaires, fabuleux, Ultra-Chimères et Paradoxe. */
 const OU_EXTRA_BANS = [
-	'Archaludon', 'Dracovish', 'Kingambit', 'Gliscor', 'Palafin', 'Sneasler', 'Annihilape', 'Espathra',
+	'Archaludon', 'Dracovish', 'Kingambit', 'Palafin', 'Sneasler', 'Annihilape', 'Espathra',
 ];
 /** Pas pleinement évolués, mais classés OU (les autres Pokémon qui peuvent évoluer vont dans « Autres »). */
 const OU_NFE_ALLOWED = ['Porygon2', 'Chansey'];
@@ -77,42 +78,49 @@ function learnsetFrom(moves) {
 }
 
 /**
- * Écarts entre les données du mod et cobblemon.tools (relevés sur le site), appliqués aux espèces
- * de base et à leurs formes pour que leurs attaques correspondent exactement au site.
- * Une ligne : `<espèce> +tm=a,b -tutor=c -L=32:d` (catégories L, tm, egg, tutor).
+ * Attaques relevées sur https://cobblemon.tools/pokedex/ (scrape-cobblemon-tools.mjs) : une page par
+ * Pokémon et par forme. Quand une page existe, ses attaques remplacent celles du mod, pour que
+ * chaque forme (Kanto, Alola, Galar, Hisui, Paldea, Lune Vermeille...) ait exactement les siennes.
  */
-const toolsDiff = new Map();
-for (const line of fs.readFileSync(path.join(HERE, 'cobblemon-tools-diff.txt'), 'utf8').split('\n')) {
-	if (!line.trim() || line.startsWith('#')) continue;
-	const [slug, ...changes] = line.trim().split(/\s+/);
-	toolsDiff.set(slug, changes.map(change => {
-		const [, sign, cat, list] = /^([+-])(L|tm|egg|tutor)=(.+)$/.exec(change) || [];
-		if (!sign) throw new Error(`Ligne invalide dans cobblemon-tools-diff.txt : ${line}`);
-		return { sign, cat, moves: list.split(',') };
-	}));
-}
-const usedDiffs = new Set();
-function applyToolsDiff(speciesId, moves) {
-	const changes = toolsDiff.get(speciesId);
-	if (!changes) return moves;
-	usedDiffs.add(speciesId);
-	const out = {};
-	for (const [move, sources] of Object.entries(moves)) out[toID(move)] = [...sources];
-	for (const { sign, cat, moves: list } of changes) {
-		for (const item of list) {
-			let move = item, source = cat;
-			if (cat === 'L') [source, move] = [`L${item.split(':')[0]}`, item.split(':')[1]];
-			if (sign === '+') {
-				out[move] ||= [];
-				if (!out[move].includes(source)) out[move].push(source);
-			} else {
-				if (!out[move]?.includes(source)) throw new Error(`${speciesId} n'apprend pas ${move} par ${source}`);
-				out[move] = out[move].filter(s => s !== source);
-				if (!out[move].length) delete out[move];
-			}
-		}
+const toolsMoves = JSON.parse(fs.readFileSync(path.join(HERE, 'cobblemon-tools-moves.json'), 'utf8'));
+/** Pages du site dont le nom ne suit pas celui de Showdown. */
+const TOOLS_SLUG_ALIASES = { 'eiscue-noice-face': 'eiscuenoice' };
+const toolsBySpecies = new Map();
+/** Formes purement visuelles inconnues de Showdown (Couafarel Cannelle, Florges Jaune...) : ignorées. */
+const toolsWithoutSpecies = [];
+for (const slug in toolsMoves) {
+	const species = dex.species.get(TOOLS_SLUG_ALIASES[slug] || slug);
+	if (!species.exists) {
+		toolsWithoutSpecies.push(slug);
+		continue;
 	}
-	return out;
+	const known = toolsBySpecies.get(species.id);
+	if (known) {
+		// Deux pages pour la même forme Showdown (Minior / Minior-Red...) : elles doivent être identiques.
+		if (JSON.stringify(known) !== JSON.stringify(toolsMoves[slug])) {
+			throw new Error(`Pages cobblemon.tools différentes pour ${species.id} : ${slug}`);
+		}
+		continue;
+	}
+	toolsBySpecies.set(species.id, toolsMoves[slug]);
+}
+const usedToolsPages = new Set();
+/** Attaques au format du mod ({ attaque: ['L1', 'tm', ...] }) d'après la page cobblemon.tools, s'il y en a une. */
+function toolsMovesFor(speciesId, modMoves) {
+	const page = toolsBySpecies.get(speciesId);
+	if (!page) return null;
+	usedToolsPages.add(speciesId);
+	const moves = {};
+	// Même ordre que dans les données du mod, pour garder learnsets.ts lisible d'une version à l'autre.
+	const order = Object.keys(modMoves || {}).map(toID);
+	const rank = move => (order.includes(move) ? order.indexOf(move) : order.length);
+	const add = (move, source) => (moves[move] ||= []).includes(source) || moves[move].push(source);
+	for (const [level, move] of page.L) add(move, `L${level}`);
+	for (const move of page.tm) add(move, 'tm');
+	for (const move of page.egg) add(move, 'egg');
+	for (const move of page.tutor) add(move, 'tutor');
+	const sorted = Object.keys(moves).sort((a, b) => rank(a) - rank(b));
+	return Object.fromEntries(sorted.map(move => [move, moves[move]]));
 }
 
 for (const sp of cobblemon.species) {
@@ -120,7 +128,7 @@ for (const sp of cobblemon.species) {
 	if (!base.exists) throw new Error(`Espèce inconnue de Showdown : ${sp.name}`);
 	entries.set(base.id, {
 		name: base.name, implemented: sp.implemented, labels: sp.labels,
-		learnset: learnsetFrom(applyToolsDiff(base.id, sp.moves)),
+		learnset: learnsetFrom(toolsMovesFor(base.id, sp.moves) || sp.moves),
 	});
 	for (const form of sp.forms) {
 		const formSpecies = dex.species.get(`${sp.name}-${form.name}`);
@@ -132,7 +140,8 @@ for (const sp of cobblemon.species) {
 			name: formSpecies.name,
 			implemented: sp.implemented,
 			labels: [...new Set([...sp.labels, ...form.labels])],
-			learnset: form.moves ? learnsetFrom(applyToolsDiff(formSpecies.id, form.moves)) : null,
+			learnset: toolsBySpecies.has(formSpecies.id) ? learnsetFrom(toolsMovesFor(formSpecies.id, form.moves || sp.moves)) :
+				form.moves ? learnsetFrom(form.moves) : null,
 		});
 	}
 }
@@ -232,10 +241,10 @@ for (const [id, entry] of entries) {
 	learnsets[id] = entry.learnset ? { learnset: entry.learnset } : {};
 }
 
-// Anciennes attaques (retirées de Écarlate/Violet) que Cobblemon permet d'apprendre.
+// Anciennes attaques (retirées de Écarlate/Violet ou inobtenables) que Cobblemon permet d'apprendre.
 const usedMoves = new Set();
 for (const entry of entries.values()) for (const move in entry.learnset || {}) usedMoves.add(move);
-const pastMoves = [...usedMoves].filter(id => dex.moves.get(id).isNonstandard === 'Past').sort();
+const pastMoves = [...usedMoves].filter(id => ['Past', 'Unobtainable'].includes(dex.moves.get(id).isNonstandard)).sort();
 
 // Méga-gemmes des nouvelles méga-évolutions (Légendes Pokémon : Z-A, Champions) :
 // Showdown les marque "Future", on les rend utilisables en National Dex.
@@ -294,6 +303,11 @@ console.log(`Pokémon disponibles : ${available.size}`);
 console.log(`National Dex uniquement (méga-évolutions, Pokémon Champions) : ${natDexOnly.length}`);
 console.log(`Nouvelles méga-gemmes ajoutées à la National Dex : ${futureItems.size}`);
 console.log(`Anciennes attaques réactivées : ${pastMoves.length}`);
-const unusedDiffs = [...toolsDiff.keys()].filter(id => !usedDiffs.has(id));
-if (unusedDiffs.length) throw new Error(`Espèces de cobblemon-tools-diff.txt introuvables : ${unusedDiffs.join(', ')}`);
+console.log(`Pokémon et formes alignés sur cobblemon.tools : ${usedToolsPages.size}`);
+console.log(`Pages cobblemon.tools sans forme Showdown (ignorées) : ${toolsWithoutSpecies.join(', ')}`);
+const noPage = [...entries.keys()].filter(id => {
+	const entry = entries.get(id);
+	return entry.implemented && entry.learnset && !usedToolsPages.has(id);
+});
+if (noPage.length) console.log(`Sans page cobblemon.tools (attaques du mod gardées) : ${noPage.join(', ')}`);
 console.log(`Formes Cobblemon sans équivalent Showdown (ignorées) : ${unmatchedForms.length}`);

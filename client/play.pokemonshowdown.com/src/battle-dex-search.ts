@@ -948,6 +948,14 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		return '' as ID;
 	}
 	protected nextLearnsetid(learnsetid: ID, speciesid: ID, checkingMoves = false) {
+		// CobblemonShowdown : chaque espèce et chaque forme de Cobblemon a sa liste complète (celle de
+		// cobblemon.tools), sans hériter de sa pré-évolution ni de sa forme de base.
+		if (
+			(this.formatType === 'cobblemon' || this.formatType === 'natdexcobblemon') &&
+			learnsetid in BattleTeambuilderTable['cobblemon'].learnsets
+		) {
+			return '' as ID;
+		}
 		if (learnsetid === 'lycanrocdusk' || (speciesid === 'rockruff' && learnsetid === 'rockruff')) {
 			return 'rockruffdusk' as ID;
 		}

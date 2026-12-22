@@ -41,7 +41,7 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		banlist: [
 			// "Uber" regroupe les légendaires, fabuleux, Ultra-Chimères, Paradoxe et les bannis ci-dessous.
 			'Uber', 'AG',
-			'Archaludon', 'Dracovish', 'Kingambit', 'Gliscor', 'Palafin', 'Sneasler', 'Annihilape', 'Espathra',
+			'Archaludon', 'Dracovish', 'Kingambit', 'Palafin', 'Sneasler', 'Annihilape', 'Espathra',
 			'Arena Trap', 'Moody', 'Shadow Tag', 'King\'s Rock', 'Razor Fang', 'Baton Pass', 'Last Respects', 'Shed Tail',
 		],
 	},
