@@ -30,7 +30,7 @@ const cobblemon = JSON.parse(fs.readFileSync(path.join(HERE, `cobblemon-${TAG}.j
 
 /** Pokémon interdits en OU (et Monotype) en plus des légendaires, fabuleux, Ultra-Chimères et Paradoxe. */
 const OU_EXTRA_BANS = [
-	'Archaludon', 'Dracovish', 'Kingambit', 'Gliscor', 'Palafin', 'Sneasler', 'Annihilape', 'Espathra',
+	'Archaludon', 'Dracovish', 'Kingambit', 'Palafin', 'Sneasler', 'Annihilape', 'Espathra',
 ];
 /** Pas pleinement évolués, mais classés OU (les autres Pokémon qui peuvent évoluer vont dans « Autres »). */
 const OU_NFE_ALLOWED = ['Porygon2', 'Chansey'];
